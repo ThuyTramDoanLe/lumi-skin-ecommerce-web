@@ -20,6 +20,10 @@ const productImage = (product, category) => {
   if (product.image && product.image !== 'default.png' && !product.image.startsWith('illustration/')) {
     return `${API}/api/public/images/${encodeURIComponent(product.image)}`
   }
+  const firstUploadedImage = product.images?.[0]?.fileName
+  if (firstUploadedImage) {
+    return `${API}/api/public/images/${encodeURIComponent(firstUploadedImage)}`
+  }
   return null
 }
 const productGallery = (product, category) => {
