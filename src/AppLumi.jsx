@@ -16,42 +16,16 @@ const publicPagePaths = {
   help: '/help/how-to-shop',
 }
 const publicPageFromPath = () => Object.entries(publicPagePaths).find(([, path]) => path === window.location.pathname)?.[0] || 'home'
-const photos = [
-  'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?auto=format&fit=crop&w=1000&q=85',
-  'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?auto=format&fit=crop&w=1000&q=85',
-  'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=1000&q=85',
-  'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?auto=format&fit=crop&w=1000&q=85',
-  'https://images.unsplash.com/photo-1686831451359-74745591d3ec?auto=format&fit=crop&w=1000&q=85',
-  'https://images.unsplash.com/photo-1686831451910-be038fcaa48c?auto=format&fit=crop&w=1000&q=85',
-]
-
-// The current backend stores `default.png` for new products, but it does not
-// expose a public image URL yet. Keep the storefront imagery stable and suited
-// to each category instead of assigning photos by the current API list order.
-const categoryImages = {
-  'Beauty Tools': photos[0],
-  'Cleansers': photos[0],
-  'Toners': photos[3],
-  'Serums': photos[1],
-  'Moisturisers': photos[2],
-  'Moisturizers': photos[2],
-  'Sunscreens': photos[4],
-  'Essences': photos[3],
-  'Masks': photos[5],
-}
 const productImage = (product, category) => {
   if (product.image && product.image !== 'default.png' && !product.image.startsWith('illustration/')) {
     return `${API}/api/public/images/${encodeURIComponent(product.image)}`
   }
-  if (categoryImages[category]) return categoryImages[category]
-  const identity = String(product.productId || product.productName || '')
-  const hash = [...identity].reduce((total, character) => total + character.charCodeAt(0), 0)
-  return photos[hash % photos.length]
+  return null
 }
 const productGallery = (product, category) => {
   const main = productImage(product, category)
   const uploaded = (product.images || []).map((image) => `${API}/api/public/images/${encodeURIComponent(image.fileName)}`)
-  return [...new Set([main, ...uploaded])]
+  return [...new Set([main, ...uploaded].filter(Boolean))]
 }
 
 const money = (value) => `${Number(value || 0).toLocaleString('vi-VN')} ₫`
@@ -303,12 +277,12 @@ function Footer({ go, token, isAdmin }) {
 }
 
 function Home({ products, go, openDetail, add }) { return <><section className="lumi-hero"><div><p>KOREAN SKINCARE, SIMPLIFIED</p><h1>Làn da dịu êm,<br /><em>rạng rỡ mỗi ngày.</em></h1><span>Những sản phẩm thân thiện và thói quen nhỏ để chăm da thoải mái hơn mỗi ngày.</span><aside><button className="dark-button" onClick={() => go('shop')}>Mua sắm / Shop now →</button><button className="quiet-button" onClick={() => go('shop')}>Khám phá / Explore</button></aside></div><figure><b>NHẸ DỊU.<br />HIỆU QUẢ.</b><img src="https://images.unsplash.com/photo-1612817288484-6f916006741a?auto=format&fit=crop&w=1200&q=85" alt="Bộ sưu tập chăm sóc da LUMI SKIN" /></figure></section><div className="benefit-strip"><span>✦ Miễn phí giao hàng từ 600.000 ₫</span><span>✦ Công thức dịu nhẹ cho da</span><span>✦ Phù hợp với nhịp sống mỗi ngày</span></div><section className="lumi-wrap collection-section"><div className="section-heading"><div><p>LUMI EDIT</p><h2>Nghi thức nhỏ. Da dễ chịu.</h2></div><button onClick={() => go('shop')}>Xem tất cả / Explore all →</button></div><div className="product-grid">{products.slice(0, 3).map((item) => <ProductCard key={item.productId} item={item} open={openDetail} add={add} />)}</div>{!products.length && <p className="muted">Đăng nhập để tải sản phẩm từ hệ thống.</p>}</section><section className="ritual"><div><p>NGHI THỨC CỦA BẠN</p><h2>Chăm da theo cách phù hợp với bạn.</h2><span>Từ bước làm sạch đầu tiên đến lớp dưỡng cuối cùng, tạo một routine thật nhẹ nhàng cho riêng bạn.</span><button className="light-button" onClick={() => go('shop')}>Khám phá routine</button></div><img src="https://images.unsplash.com/photo-1616394584738-fc6e612e71b9?auto=format&fit=crop&w=1100&q=85" alt="Nghi thức chăm sóc da dịu nhẹ" /></section></> }
-function ProductCard({ item, open, add }) { return <article className="lumi-product"><button className="product-photo" onClick={() => open(item)}><img src={item.imageUrl} alt={item.productName} /><small>{item.badge || 'LUMI pick'}</small></button><div><p>{item.category || 'LUMI EDIT'}</p><button className="product-name" onClick={() => open(item)}>{item.productName}</button><span className="product-desc">{item.description}</span><footer><aside><strong>{money(item.specialPrice)}</strong>{item.discount > 0 && <del>{money(item.price)}</del>}</aside><button className="plus" onClick={() => add(item)}>+</button></footer></div></article> }
+function ProductCard({ item, open, add }) { return <article className="lumi-product"><button className="product-photo" onClick={() => open(item)}>{item.imageUrl ? <img src={item.imageUrl} alt={item.productName} /> : <span className="product-no-image">Chưa có ảnh</span>}<small>{item.badge || 'LUMI pick'}</small></button><div><p>{item.category || 'LUMI EDIT'}</p><button className="product-name" onClick={() => open(item)}>{item.productName}</button><span className="product-desc">{item.description}</span><footer><aside><strong>{money(item.specialPrice)}</strong>{item.discount > 0 && <del>{money(item.price)}</del>}</aside><button className="plus" onClick={() => add(item)}>+</button></footer></div></article> }
 function ProductDetail({ item, amount, setAmount, add, go }) {
   const gallery = productGallery(item, item.category)
   const [selectedImage, setSelectedImage] = useState(gallery[0])
   useEffect(() => setSelectedImage(gallery[0]), [item.productId, item.image])
-  return <section className="lumi-wrap detail"><button className="back" onClick={() => go('shop')}>← Back to shop</button><div className="detail-grid"><div><img className="detail-main" src={selectedImage} alt={item.productName} /><div className="thumbs">{gallery.map((image, index) => <button key={image} className={selectedImage === image ? 'selected' : ''} onClick={() => setSelectedImage(image)} aria-label={`Xem ảnh ${index + 1} của ${item.productName}`}><img src={image} alt="" /></button>)}</div></div><article><p>{item.category || 'LUMI EDIT'}</p><h1>{item.productName}</h1><h2>{money(item.specialPrice)} {item.discount > 0 && <del>{money(item.price)}</del>}</h2><span>{item.description}</span><ul><li>✓ Skin-comfort focused</li><li>✓ Thoughtfully formulated</li><li>✓ Made for daily rituals</li></ul><div className="purchase"><div className="stepper"><button onClick={() => setAmount(Math.max(1, amount - 1))}>−</button><b>{amount}</b><button onClick={() => setAmount(Math.min(item.quantity, amount + 1))}>+</button></div><button className="dark-button" onClick={() => add(item, amount)}>Add to bag · {money(item.specialPrice * amount)}</button></div><small>{item.quantity} in stock · Ships in 1–2 days</small></article></div></section>
+  return <section className="lumi-wrap detail"><button className="back" onClick={() => go('shop')}>← Back to shop</button><div className="detail-grid"><div>{selectedImage ? <img className="detail-main" src={selectedImage} alt={item.productName} /> : <div className="detail-no-image">Chưa có ảnh sản phẩm</div>}<div className="thumbs">{gallery.map((image, index) => <button key={image} className={selectedImage === image ? 'selected' : ''} onClick={() => setSelectedImage(image)} aria-label={`Xem ảnh ${index + 1} của ${item.productName}`}><img src={image} alt="" /></button>)}</div></div><article><p>{item.category || 'LUMI EDIT'}</p><h1>{item.productName}</h1><h2>{money(item.specialPrice)} {item.discount > 0 && <del>{money(item.price)}</del>}</h2><span>{item.description}</span><ul><li>✓ Skin-comfort focused</li><li>✓ Thoughtfully formulated</li><li>✓ Made for daily rituals</li></ul><div className="purchase"><div className="stepper"><button onClick={() => setAmount(Math.max(1, amount - 1))}>−</button><b>{amount}</b><button onClick={() => setAmount(Math.min(item.quantity, amount + 1))}>+</button></div><button className="dark-button" onClick={() => add(item, amount)}>Add to bag · {money(item.specialPrice * amount)}</button></div><small>{item.quantity} in stock · Ships in 1–2 days</small></article></div></section>
 }
 function CartPage({ cart, subtotal, update, go }) { return <section className="lumi-wrap basket"><div className="page-heading"><p>YOUR BAG</p><h1>Make space for glow.</h1></div>{cart.length === 0 ? <Empty go={go} /> : <div className="cart-grid"><div>{cart.map((item) => <article className="cart-line" key={item.productId}><img src={item.imageUrl} alt={item.productName} /><div><p>{item.category || 'LUMI EDIT'}</p><h2>{item.productName}</h2><span>{money(item.specialPrice)}</span><button onClick={() => update(item.productId, 0)}>Remove</button></div><div className="stepper"><button onClick={() => update(item.productId, item.cartQuantity - 1)}>−</button><b>{item.cartQuantity}</b><button onClick={() => update(item.productId, item.cartQuantity + 1)}>+</button></div><strong>{money(item.specialPrice * item.cartQuantity)}</strong></article>)}</div><Summary subtotal={subtotal} action="Proceed to checkout" onClick={() => go('checkout')} /></div>}</section> }
 function Summary({ subtotal, action, onClick, submit = false }) { const shipping = subtotal >= 600000 ? 0 : 30000; return <aside className="summary"><p>ORDER SUMMARY</p><h2>Your ritual</h2><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>Delivery</span><b>{shipping ? money(shipping) : 'Complimentary'}</b></div><div className="total"><span>Total</span><b>{money(subtotal + shipping)}</b></div><button type={submit ? 'submit' : 'button'} className="dark-button full" onClick={onClick}>{action} →</button><small>Free delivery on orders over 600.000 ₫</small></aside> }
