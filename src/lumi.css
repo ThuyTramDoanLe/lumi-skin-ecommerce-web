@@ -6,3 +6,21 @@
 .product-search { color: #56705e; font-size: 22px; font-weight: 500; line-height: 1.35; }
 .product-search input { margin-top: 12px; min-height: 58px; font-size: 16px; font-weight: 500; }
 .product-search input::placeholder { font-size: 16px; font-weight: 500; opacity: .72; }
+
+.admin-orders { margin-top: 24px; padding: 28px; border: 1px solid #e1e7dc; border-radius: 18px; background: #fffdf9; }
+.order-filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 22px 0 14px; }
+.order-filters button { padding: 8px 11px; border: 1px solid #d7e0d2; border-radius: 99px; background: #fffdf9; color: #56705e; font-size: 12px; font-weight: 700; }
+.order-filters .selected { border-color: #2d493e; background: #2d493e; color: #fff; }
+.admin-order-list { display: grid; gap: 10px; }
+.admin-order-list > article { overflow: hidden; border: 1px solid #e6ebe2; border-radius: 12px; }
+.admin-order-summary { width: 100%; display: flex; justify-content: space-between; gap: 18px; padding: 16px; border: 0; background: #fff; color: #334a3f; text-align: left; }
+.admin-order-summary > span { display: grid; gap: 4px; }
+.admin-order-summary > span:last-child { justify-items: end; }
+.admin-order-summary small, .admin-order-summary em { color: #789170; font: 500 10px 'DM Mono', monospace; letter-spacing: .08em; }
+.admin-order-summary strong, .admin-order-summary b { font-size: 13px; }
+.admin-order-summary i { padding: 5px 8px; border-radius: 99px; background: #e9f1e5; color: #52704d; font: 500 10px 'DM Mono', monospace; font-style: normal; }
+.admin-order-detail { display: grid; grid-template-columns: 1fr minmax(190px, .42fr); gap: 18px; padding: 16px; border-top: 1px solid #e7ebe3; background: #f7f9f4; }
+.admin-order-detail > div { display: grid; gap: 7px; color: #66766d; font-size: 12px; }
+.admin-order-detail label { display: grid; gap: 6px; color: #4a5f55; font-size: 12px; font-weight: 800; }
+.admin-order-detail select { width: 100%; padding: 10px; border: 1px solid #d9e1d5; border-radius: 9px; background: #fff; color: #2d4439; }
+@media (max-width: 600px) { .admin-orders { padding: 20px; } .admin-order-summary { align-items: start; } .admin-order-detail { grid-template-columns: 1fr; } }
