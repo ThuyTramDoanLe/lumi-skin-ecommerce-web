@@ -90,7 +90,7 @@ export default function AppLumi() {
   }
   const clearSession = (message = '') => {
     localStorage.removeItem('jwtToken'); localStorage.removeItem('lumiUserEmail'); localStorage.removeItem('lumiUserRole'); localStorage.removeItem('lumiCartId')
-    setCart([]); setCartId(''); setOrders([]); setToken(''); setEmail(''); setRole('USER'); setProduct(null)
+    setCart([]); setCartId(''); setOrders([]); setAddress({ recipient: '', phone: '', shippingAddress: '', payment: 'CASH', note: '' }); setToken(''); setEmail(''); setRole('USER'); setProduct(null)
     setPage('login')
     if (window.location.pathname !== publicPagePaths.login) window.history.pushState({}, '', publicPagePaths.login)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -98,7 +98,7 @@ export default function AppLumi() {
   }
   const signOut = () => {
     localStorage.removeItem('jwtToken'); localStorage.removeItem('lumiUserEmail'); localStorage.removeItem('lumiUserRole'); localStorage.removeItem('lumiCartId')
-    setCart([]); setCartId(''); setOrders([]); setToken(''); setEmail(''); setRole('USER'); setProduct(null)
+    setCart([]); setCartId(''); setOrders([]); setAddress({ recipient: '', phone: '', shippingAddress: '', payment: 'CASH', note: '' }); setToken(''); setEmail(''); setRole('USER'); setProduct(null)
     navigate('home')
   }
   const go = (next) => {
@@ -120,7 +120,7 @@ export default function AppLumi() {
     const jwt = typeof body === 'string' ? body : body?.['jwt-token'] || body?.token || body?.jwtToken
     if (!jwt) throw new Error('API không trả JWT token.')
     localStorage.removeItem('lumiCart'); localStorage.removeItem('lumiOrders'); localStorage.removeItem('lumiCartId')
-    localStorage.setItem('jwtToken', jwt); localStorage.setItem('lumiUserEmail', userEmail); setToken(jwt); setEmail(userEmail); setCart([]); setCartId(''); setOrders([])
+    localStorage.setItem('jwtToken', jwt); localStorage.setItem('lumiUserEmail', userEmail); setToken(jwt); setEmail(userEmail); setCart([]); setCartId(''); setOrders([]); setAddress({ recipient: '', phone: '', shippingAddress: '', payment: 'CASH', note: '' })
     return jwt
   }
   const detectRole = async (jwt = token) => {
