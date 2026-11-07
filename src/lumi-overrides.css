@@ -312,6 +312,34 @@
   margin-top: 4px;
 }
 
+/* A checkbox is a control, not a text field: undo the shared input sizing. */
+.auth form .terms-check {
+  align-items: center;
+  gap: 10px;
+}
+
+.auth form .terms-check input[type='checkbox'] {
+  box-sizing: border-box;
+  flex: 0 0 18px;
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #7c837d;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: none;
+  accent-color: #54754e;
+}
+
+.auth form .terms-check input[type='checkbox']:focus {
+  outline: none;
+  border-color: #52665d;
+  box-shadow: none;
+}
+
 @keyframes lumiPageEnter {
   from {
     opacity: 0;
