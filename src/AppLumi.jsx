@@ -190,7 +190,7 @@ export default function AppLumi() {
 
   const submitLogin = async (event) => {
     event.preventDefault(); setError(''); setBusy(true)
-    try { const response = await fetch(`${API}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(login) }); const body = await parseBody(response); if (!response.ok) throw new Error(errorText(body, 'Không thể đăng nhập.')); const jwt = saveSession(body, login.email); localStorage.setItem('lumiUserRole', 'USER'); setRole('USER'); const nextRole = await detectRole(jwt); if (nextRole !== 'ADMIN') await hydrateCustomerSession(jwt, login.email); go(nextRole === 'ADMIN' ? 'admin' : 'shop') } catch (reason) { setError(reason.message === 'Failed to fetch' ? 'Không kết nối được backend. Hãy chạy Spring Boot tại cổng 8080 rồi thử lại.' : reason.message) } finally { setBusy(false) }
+    try { const response = await fetch(`${API}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(login) }); const body = await parseBody(response); if (!response.ok) throw new Error(errorText(body, 'Không thể đăng nhập.')); const jwt = saveSession(body, login.email); localStorage.setItem('lumiUserRole', 'USER'); setRole('USER'); const nextRole = await detectRole(jwt); if (nextRole !== 'ADMIN') await hydrateCustomerSession(jwt, login.email); navigate(nextRole === 'ADMIN' ? 'admin' : 'shop') } catch (reason) { setError(reason.message === 'Failed to fetch' ? 'Không kết nối được backend. Hãy chạy Spring Boot tại cổng 8080 rồi thử lại.' : reason.message) } finally { setBusy(false) }
   }
   const submitRegister = async (event) => {
     event.preventDefault(); setError(''); setBusy(true)
