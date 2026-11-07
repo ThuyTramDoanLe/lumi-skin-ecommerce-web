@@ -176,6 +176,45 @@
   border-radius: 22px;
 }
 
+.auth .password-hint,
+.auth .register-note {
+  display: block;
+  margin-top: 8px;
+  color: #74827b;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.auth .register-note { margin: 14px 0 4px; }
+
+.auth .terms-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 18px;
+  color: #5b6d64;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.auth .terms-check input {
+  width: 15px;
+  height: 15px;
+  margin: 1px 0 0;
+  accent-color: #54754e;
+}
+
+.auth .terms-check button {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #4f734e;
+  font-weight: 800;
+  text-decoration: underline;
+}
+
 .admin-image-manager {
   display: flex;
   flex-wrap: wrap;
