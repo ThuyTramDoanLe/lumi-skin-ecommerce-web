@@ -340,6 +340,40 @@
   box-shadow: none;
 }
 
+/* Keep the account pages compact on desktop and crop the visual gracefully. */
+@media (min-width: 901px) {
+  .auth {
+    min-height: 0;
+    align-items: start;
+  }
+
+  .auth > img {
+    align-self: start;
+    height: min(780px, calc(100vh - 78px));
+    min-height: 680px;
+    object-position: center 48%;
+  }
+
+  .auth > article {
+    align-self: start;
+    margin: 0 auto;
+    padding: clamp(36px, 4vw, 54px) clamp(32px, 5vw, 64px);
+  }
+
+  .auth form {
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .auth form label {
+    margin-top: 8px;
+  }
+
+  .auth form .terms-check {
+    margin-top: 12px;
+  }
+}
+
 @keyframes lumiPageEnter {
   from {
     opacity: 0;
