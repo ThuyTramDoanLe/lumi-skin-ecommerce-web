@@ -349,9 +349,9 @@
 
   .auth > img {
     align-self: start;
-    height: min(780px, calc(100vh - 78px));
-    min-height: 680px;
-    object-position: center 48%;
+    height: min(900px, calc(100vh - 78px));
+    min-height: 760px;
+    object-position: center top;
   }
 
   .auth > article {
