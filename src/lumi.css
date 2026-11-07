@@ -3,5 +3,6 @@
 /* The catalog loads automatically after sign-in; this keeps the search area calm and intentional. */
 .shop-intro { margin-bottom: 170px; }
 .shop-tools { margin-bottom: 20px; }
-.product-search { color: #56705e; font-size: 17px; font-weight: 500; }
-.product-search input { margin-top: 10px; min-height: 54px; font-size: 17px; font-weight: 500; }
+.product-search { color: #56705e; font-size: 22px; font-weight: 500; line-height: 1.35; }
+.product-search input { margin-top: 12px; min-height: 58px; font-size: 22px; font-weight: 500; }
+.product-search input::placeholder { font-size: 22px; font-weight: 500; opacity: .72; }
