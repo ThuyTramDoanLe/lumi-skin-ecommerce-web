@@ -41,7 +41,11 @@ const productGallery = (product, category) => {
 const money = (value) => `${Number(value || 0).toLocaleString('vi-VN')} ₫`
 const parseBody = async (response) => { const text = await response.text(); if (!text) return null; try { return JSON.parse(text) } catch { return text } }
 const dataResponse = (response) => response.ok || response.status === 302
-const errorText = (body, fallback) => typeof body === 'string' ? body : body?.message || (body && typeof body === 'object' ? Object.values(body)[0] : fallback) || fallback
+const errorText = (body, fallback) => {
+  const message = typeof body === 'string' ? body : body?.message || (body && typeof body === 'object' ? Object.values(body)[0] : fallback) || fallback
+  if (/bad credentials/i.test(String(message))) return 'Email hoặc mật khẩu không đúng.'
+  return message
+}
 
 export default function AppLumi() {
   const [page, setPage] = useState(publicPageFromPath)
