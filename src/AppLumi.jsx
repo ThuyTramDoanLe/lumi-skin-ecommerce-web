@@ -6,6 +6,12 @@ const API = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
 const publicPagePaths = {
   home: '/',
   shop: '/shop',
+  login: '/login',
+  register: '/register',
+  cart: '/bag',
+  checkout: '/checkout',
+  orders: '/orders',
+  admin: '/admin',
   about: '/about',
   contact: '/contact',
   shipping: '/policies/shipping',
@@ -55,6 +61,7 @@ export default function AppLumi() {
   const [apiProducts, setApiProducts] = useState([])
   const [apiCategories, setApiCategories] = useState([])
   const [category, setCategory] = useState('All / Tất cả')
+  const [search, setSearch] = useState('')
   const [product, setProduct] = useState(null)
   const [amount, setAmount] = useState(1)
   const [address, setAddress] = useState({ recipient: '', phone: '', street: '', city: '', payment: 'CASH', note: '' })
@@ -69,7 +76,10 @@ export default function AppLumi() {
   const catalog = useMemo(() => apiProducts, [apiProducts])
   const categories = ['All / Tất cả', ...new Set(catalog.map((item) => item.category || 'Danh mục gốc'))]
   const allCategory = category === 'All / Tất cả'
-  const shown = allCategory ? catalog : catalog.filter((item) => (item.category || 'Danh mục gốc') === category)
+  const shown = catalog.filter((item) => allCategory || (item.category || 'Danh mục gốc') === category).filter((item) => {
+    const keyword = search.trim().toLocaleLowerCase('vi-VN')
+    return !keyword || `${item.productName || ''} ${item.description || ''} ${item.category || ''}`.toLocaleLowerCase('vi-VN').includes(keyword)
+  })
   const count = cart.reduce((sum, item) => sum + item.cartQuantity, 0)
   const subtotal = cart.reduce((sum, item) => sum + item.specialPrice * item.cartQuantity, 0)
 
@@ -80,6 +90,19 @@ export default function AppLumi() {
     if (path && window.location.pathname !== path) window.history.pushState({}, '', path)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
+  const clearSession = (message = '') => {
+    localStorage.removeItem('jwtToken'); localStorage.removeItem('lumiUserEmail'); localStorage.removeItem('lumiUserRole')
+    setCart([]); setToken(''); setEmail(''); setRole('USER'); setProduct(null)
+    setPage('login')
+    if (window.location.pathname !== publicPagePaths.login) window.history.pushState({}, '', publicPagePaths.login)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    if (message) setError(message)
+  }
+  const signOut = () => {
+    localStorage.removeItem('jwtToken'); localStorage.removeItem('lumiUserEmail'); localStorage.removeItem('lumiUserRole')
+    setCart([]); setToken(''); setEmail(''); setRole('USER'); setProduct(null)
+    navigate('home')
+  }
   const go = (next) => {
     const customerOnly = ['cart', 'checkout', 'orders']
     if (next === 'admin' && !isAdmin) return navigate(token ? 'home' : 'login')
@@ -87,7 +110,14 @@ export default function AppLumi() {
     if (!token && customerOnly.includes(next)) return navigate('login')
     navigate(next)
   }
-  const authFetch = (path, options = {}) => fetch(`${API}${path}`, { ...options, headers: { ...(options.headers || {}), Authorization: `Bearer ${token}` } })
+  const authFetch = async (path, options = {}) => {
+    const response = await fetch(`${API}${path}`, { ...options, headers: { ...(options.headers || {}), Authorization: `Bearer ${token}` } })
+    if (response.status === 401) {
+      clearSession('Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.')
+      throw new Error('SESSION_EXPIRED')
+    }
+    return response
+  }
   const saveCart = (next) => { if (!email) return; setCart(next); localStorage.setItem(cartStorageKey(email), JSON.stringify(next)) }
   const saveSession = (body, userEmail) => {
     const jwt = typeof body === 'string' ? body : body?.['jwt-token'] || body?.token || body?.jwtToken
@@ -101,6 +131,10 @@ export default function AppLumi() {
     if (!jwt) return 'USER'
     try {
       const response = await fetch(`${API}/api/admin/users?pageSize=1`, { headers: { Authorization: `Bearer ${jwt}` } })
+      if (response.status === 401) {
+        clearSession('Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.')
+        return 'USER'
+      }
       const nextRole = dataResponse(response) ? 'ADMIN' : 'USER'
       localStorage.setItem('lumiUserRole', nextRole); setRole(nextRole)
       return nextRole
@@ -115,6 +149,11 @@ export default function AppLumi() {
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
+  useEffect(() => {
+    const customerOnly = ['cart', 'checkout', 'orders']
+    if (!token && [...customerOnly, 'admin'].includes(page)) clearSession()
+    if (isAdmin && customerOnly.includes(page)) navigate('admin')
+  }, [page, token, role])
 
   const submitLogin = async (event) => {
     event.preventDefault(); setError(''); setBusy(true)
@@ -151,7 +190,7 @@ export default function AppLumi() {
       setApiCategories(originalCategories)
       if (originalCategories.length) setNewProduct((current) => ({ ...current, categoryId: String(originalCategories[0].categoryId) }))
       setCategory('All / Tất cả')
-    } catch (reason) { setError(reason.message) } finally { setBusy(false) }
+    } catch (reason) { if (reason.message !== 'SESSION_EXPIRED') setError(reason.message) } finally { setBusy(false) }
   }
   useEffect(() => { if (token) loadApiProducts() }, [token])
   const add = (item, quantity = 1) => {
@@ -163,7 +202,13 @@ export default function AppLumi() {
   }
   const updateCart = (id, quantity) => { const item = cart.find((cartItem) => String(cartItem.productId) === String(id)); if (!item) return; if (quantity <= 0) return saveCart(cart.filter((cartItem) => String(cartItem.productId) !== String(id))); saveCart(cart.map((cartItem) => String(cartItem.productId) === String(id) ? { ...cartItem, cartQuantity: Math.min(quantity, item.quantity) } : cartItem)) }
   const openDetail = (item) => { if (isAdmin) return; setProduct(item); setAmount(1); go('detail') }
-  const checkout = (event) => { event.preventDefault(); const shipping = subtotal >= 600000 ? 0 : 30000; const order = { orderId: `LS-${Date.now().toString().slice(-6)}`, orderDate: new Date().toLocaleDateString('vi-VN'), email, orderItems: cart, totalAmount: subtotal + shipping, orderStatus: 'Order confirmed', payment: { paymentMethod: address.payment }, delivery: address }; const next = [order, ...orders]; setOrders(next); localStorage.setItem('lumiOrders', JSON.stringify(next)); saveCart([]); go('orders') }
+  const checkout = (event) => {
+    event.preventDefault(); setError('')
+    if (address.recipient.trim().length < 2) return setError('Vui lòng nhập tên người nhận hợp lệ.')
+    if (!/^0\d{9}$/.test(address.phone)) return setError('Số điện thoại cần 10 chữ số và bắt đầu bằng 0.')
+    if (address.street.trim().length < 5 || address.city.trim().length < 2) return setError('Vui lòng nhập đầy đủ địa chỉ giao hàng.')
+    const shipping = subtotal >= 600000 ? 0 : 30000; const order = { orderId: `LS-${Date.now().toString().slice(-6)}`, orderDate: new Date().toLocaleDateString('vi-VN'), email, orderItems: cart, totalAmount: subtotal + shipping, orderStatus: 'Order confirmed', payment: { paymentMethod: address.payment }, delivery: address }; const next = [order, ...orders]; setOrders(next); localStorage.setItem('lumiOrders', JSON.stringify(next)); saveCart([]); go('orders')
+  }
   const openAdmin = async () => {
     if (!token) return go('login')
     if (!isAdmin) { setPage('home'); return }
@@ -254,11 +299,11 @@ export default function AppLumi() {
   const registerField = (key, label, type = 'text', options = {}) => <label><span className="field-label">{label}<b>*</b></span><input required type={type} value={register[key]} minLength={options.minLength} pattern={options.pattern} inputMode={options.inputMode} autoComplete={options.autoComplete} onChange={(event) => setRegister({ ...register, [key]: event.target.value })} /></label>
 
   return <div className="lumi-app">
-    <header className="lumi-header"><button className="lumi-brand" onClick={() => go('home')}><span>L</span>LUMI <i>SKIN</i></button><nav><button className={page === 'home' ? 'active' : ''} onClick={() => go('home')}>Trang chủ / Home</button><button className={page === 'shop' ? 'active' : ''} onClick={() => go('shop')}>Mua sắm / Shop</button>{token && !isAdmin && <button className={page === 'orders' ? 'active' : ''} onClick={() => go('orders')}>Đơn của tôi / My orders</button>}{token && isAdmin && <button className={page === 'admin' ? 'active' : ''} onClick={openAdmin}>Quản trị / Admin</button>}</nav><div className="header-tools">{token ? <button onClick={() => { localStorage.removeItem('jwtToken'); localStorage.removeItem('lumiUserEmail'); localStorage.removeItem('lumiUserRole'); localStorage.removeItem(cartStorageKey(email)); setCart([]); setToken(''); setEmail(''); setRole('USER'); go('home') }}>Đăng xuất / Sign out</button> : <button onClick={() => go('login')}>Đăng nhập / Sign in</button>}{token && !isAdmin && <button className="bag" onClick={() => go('cart')}>Giỏ hàng / Bag <span>{count}</span></button>}</div></header>
+    <header className="lumi-header"><button className="lumi-brand" onClick={() => go('home')}><span>L</span>LUMI <i>SKIN</i></button><nav><button className={page === 'home' ? 'active' : ''} onClick={() => go('home')}>Trang chủ / Home</button><button className={page === 'shop' ? 'active' : ''} onClick={() => go('shop')}>Mua sắm / Shop</button>{token && !isAdmin && <button className={page === 'orders' ? 'active' : ''} onClick={() => go('orders')}>Đơn của tôi / My orders</button>}{token && isAdmin && <button className={page === 'admin' ? 'active' : ''} onClick={openAdmin}>Quản trị / Admin</button>}</nav><div className="header-tools">{token ? <button className="sign-out" onClick={signOut}>Đăng xuất / Sign out</button> : <button onClick={() => go('login')}>Đăng nhập / Sign in</button>}{token && !isAdmin && <button className="bag" onClick={() => go('cart')}>Giỏ hàng / Bag <span>{count}</span></button>}</div></header>
     {error && <aside className="error-toast"><strong>×</strong>{error}<button onClick={() => setError('')}>Dismiss</button></aside>}
     <main key={page} className="page-transition">
       {page === 'home' && <Home products={catalog} go={go} openDetail={openDetail} add={add} />}
-      {page === 'shop' && <section className="lumi-wrap shop"><div className="shop-intro"><p>LUMI SKIN SHOP</p><h1>Chăm da mỗi ngày,<br /><em>rạng rỡ tự nhiên.</em></h1><span>Những sản phẩm dịu nhẹ, dễ dùng cho làn da và nhịp sống thường ngày.</span></div><div className="filters">{categories.map((item) => <button key={item} className={category === item ? 'selected' : ''} onClick={() => setCategory(item)}>{item}</button>)}<button className="api-refresh" disabled={busy} onClick={loadApiProducts}>{busy ? 'Đang tải…' : 'Tải danh mục & sản phẩm'}</button></div><div key={category} className="product-grid product-grid-transition">{shown.map((item) => <ProductCard key={item.productId} item={item} open={openDetail} add={add} />)}</div></section>}
+      {page === 'shop' && <section className="lumi-wrap shop"><div className="shop-intro"><p>LUMI SKIN SHOP</p><h1>Chăm da mỗi ngày,<br /><em>rạng rỡ tự nhiên.</em></h1><span>Những sản phẩm dịu nhẹ, dễ dùng cho làn da và nhịp sống thường ngày.</span></div><div className="shop-tools"><label className="product-search">Tìm sản phẩm / Search<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Ví dụ: CeraVe, toner…" /></label><button className="api-refresh" disabled={busy} onClick={loadApiProducts}>{busy ? 'Đang tải…' : 'Tải danh mục & sản phẩm'}</button></div><div className="filters">{categories.map((item) => <button key={item} className={category === item ? 'selected' : ''} onClick={() => setCategory(item)}>{item}</button>)}</div>{search.trim() && <p className="search-result">{shown.length} sản phẩm phù hợp với “{search.trim()}”</p>}<div key={`${category}-${search}`} className="product-grid product-grid-transition">{shown.map((item) => <ProductCard key={item.productId} item={item} open={openDetail} add={add} />)}</div></section>}
       {page === 'detail' && product && <ProductDetail item={product} amount={amount} setAmount={setAmount} add={add} go={go} />}
       {page === 'cart' && <CartPage cart={cart} subtotal={subtotal} update={updateCart} go={go} />}
       {page === 'checkout' && <Checkout cart={cart} subtotal={subtotal} address={address} setAddress={setAddress} checkout={checkout} go={go} />}
@@ -298,7 +343,7 @@ function ProductDetail({ item, amount, setAmount, add, go }) {
 }
 function CartPage({ cart, subtotal, update, go }) { return <section className="lumi-wrap basket"><div className="page-heading"><p>YOUR BAG</p><h1>Make space for glow.</h1></div>{cart.length === 0 ? <Empty go={go} /> : <div className="cart-grid"><div>{cart.map((item) => <article className="cart-line" key={item.productId}><img src={item.imageUrl} alt={item.productName} /><div><p>{item.category || 'LUMI EDIT'}</p><h2>{item.productName}</h2><span>{money(item.specialPrice)}</span><button onClick={() => update(item.productId, 0)}>Remove</button></div><div className="stepper"><button onClick={() => update(item.productId, item.cartQuantity - 1)}>−</button><b>{item.cartQuantity}</b><button onClick={() => update(item.productId, item.cartQuantity + 1)}>+</button></div><strong>{money(item.specialPrice * item.cartQuantity)}</strong></article>)}</div><Summary subtotal={subtotal} action="Proceed to checkout" onClick={() => go('checkout')} /></div>}</section> }
 function Summary({ subtotal, action, onClick, submit = false }) { const shipping = subtotal >= 600000 ? 0 : 30000; return <aside className="summary"><p>ORDER SUMMARY</p><h2>Your ritual</h2><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>Delivery</span><b>{shipping ? money(shipping) : 'Complimentary'}</b></div><div className="total"><span>Total</span><b>{money(subtotal + shipping)}</b></div><button type={submit ? 'submit' : 'button'} className="dark-button full" onClick={onClick}>{action} →</button><small>Free delivery on orders over 600.000 ₫</small></aside> }
-function Checkout({ cart, subtotal, address, setAddress, checkout, go }) { const field = (key, label, type = 'text') => <label>{label}<input type={type} required value={address[key]} onChange={(event) => setAddress({ ...address, [key]: event.target.value })} /></label>; return <section className="lumi-wrap checkout"><div className="page-heading"><p>CHECKOUT</p><h1>A few details away.</h1></div>{cart.length === 0 ? <Empty go={go} /> : <form className="checkout-grid" onSubmit={checkout}><article className="checkout-card"><h2>Delivery details</h2><div className="form-grid">{field('recipient', 'Recipient name')}{field('phone', 'Phone number', 'tel')}</div>{field('street', 'Street address')}{field('city', 'City / Province')}<label>Order note <small>(optional)</small><textarea value={address.note} onChange={(event) => setAddress({ ...address, note: event.target.value })} /></label><h2>Payment</h2><div className="payments">{[['CASH', 'Cash on delivery'], ['CARD', 'Card on delivery']].map(([value, label]) => <label className={address.payment === value ? 'picked' : ''} key={value}><input type="radio" name="payment" checked={address.payment === value} onChange={() => setAddress({ ...address, payment: value })} />{label}</label>)}</div></article><Summary subtotal={subtotal} action="Place order" submit /></form>}</section> }
+function Checkout({ cart, subtotal, address, setAddress, checkout, go }) { const field = (key, label, type = 'text') => <label>{label}<input type={type} required value={address[key]} pattern={key === 'phone' ? '0[0-9]{9}' : undefined} inputMode={key === 'phone' ? 'numeric' : undefined} onChange={(event) => setAddress({ ...address, [key]: event.target.value })} /></label>; return <section className="lumi-wrap checkout"><div className="page-heading"><p>CHECKOUT</p><h1>A few details away.</h1></div>{cart.length === 0 ? <Empty go={go} /> : <form className="checkout-grid" onSubmit={checkout}><article className="checkout-card"><h2>Delivery details</h2><div className="form-grid">{field('recipient', 'Recipient name')}{field('phone', 'Phone number', 'tel')}</div>{field('street', 'Street address')}{field('city', 'City / Province')}<label>Order note <small>(optional)</small><textarea value={address.note} onChange={(event) => setAddress({ ...address, note: event.target.value })} /></label><h2>Payment</h2><div className="payments">{[['CASH', 'Cash on delivery'], ['CARD', 'Card on delivery']].map(([value, label]) => <label className={address.payment === value ? 'picked' : ''} key={value}><input type="radio" name="payment" checked={address.payment === value} onChange={() => setAddress({ ...address, payment: value })} />{label}</label>)}</div></article><Summary subtotal={subtotal} action="Place order" submit /></form>}</section> }
 function Orders({ orders, email, go }) { return <section className="lumi-wrap orders"><div className="page-heading"><p>MY ORDERS</p><h1>Your LUMI rituals.</h1><span>{email}</span></div>{orders.length === 0 ? <Empty go={go} /> : <div className="order-list">{orders.map((order) => <article key={order.orderId}><div><small>{order.orderStatus}</small><h2>Order {order.orderId}</h2><span>{order.orderDate} · {order.orderItems.reduce((sum, item) => sum + item.cartQuantity, 0)} item(s)</span></div><strong>{money(order.totalAmount)}</strong><footer>{order.orderItems.map((item) => <span key={item.productId}>{item.productName} × {item.cartQuantity}</span>)}</footer></article>)}</div>}</section> }
 function Empty({ go }) { return <div className="empty"><h2>Your bag is feeling light.</h2><p>Find a gentle new ritual for your skin.</p><button className="dark-button" onClick={() => go('shop')}>Explore products</button></div> }
 function Auth({ title, subtitle, variant = '', imageSrc = 'https://images.unsplash.com/photo-1611080541599-8c6dbde6ed28?auto=format&fit=crop&w=1100&q=85', imageAlt = 'Skincare ritual', children }) { return <section className={`auth${variant ? ` auth--${variant}` : ''}`}><img src={imageSrc} alt={imageAlt} /><article><p>LUMI SKIN MEMBERS</p><h1>{title}</h1><span>{subtitle}</span>{children}</article></section> }
