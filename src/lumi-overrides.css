@@ -215,6 +215,30 @@
   text-decoration: underline;
 }
 
+/* Keep the required marker beside its field name. */
+.auth form label .field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.auth form label .field-label b {
+  margin: 0;
+}
+
+/* Override the regular field-label layout for the consent checkbox. */
+.auth form .terms-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.auth form .terms-check > span {
+  display: block;
+  line-height: 1.55;
+}
+
 .admin-image-manager {
   display: flex;
   flex-wrap: wrap;
