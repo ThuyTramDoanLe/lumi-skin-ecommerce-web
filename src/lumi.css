@@ -21,6 +21,9 @@
 .admin-order-summary i { padding: 5px 8px; border-radius: 99px; background: #e9f1e5; color: #52704d; font: 500 10px 'DM Mono', monospace; font-style: normal; }
 .admin-order-detail { display: grid; grid-template-columns: 1fr minmax(190px, .42fr); gap: 18px; padding: 16px; border-top: 1px solid #e7ebe3; background: #f7f9f4; }
 .admin-order-detail > div { display: grid; gap: 7px; color: #66766d; font-size: 12px; }
+.admin-order-detail > div b { color: #334a3f; }
 .admin-order-detail label { display: grid; gap: 6px; color: #4a5f55; font-size: 12px; font-weight: 800; }
 .admin-order-detail select { width: 100%; padding: 10px; border: 1px solid #d9e1d5; border-radius: 9px; background: #fff; color: #2d4439; }
 @media (max-width: 600px) { .admin-orders { padding: 20px; } .admin-order-summary { align-items: start; } .admin-order-detail { grid-template-columns: 1fr; } }
+.order-shipping-detail { display: grid; gap: 7px; flex-basis: 100%; padding: 13px 0 0; color: #66766d; font-size: 12px; line-height: 1.6; }
+.order-shipping-detail b { color: #334a3f; }
