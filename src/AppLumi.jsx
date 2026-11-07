@@ -42,7 +42,6 @@ const money = (value) => `${Number(value || 0).toLocaleString('vi-VN')} ₫`
 const parseBody = async (response) => { const text = await response.text(); if (!text) return null; try { return JSON.parse(text) } catch { return text } }
 const dataResponse = (response) => response.ok || response.status === 302
 const errorText = (body, fallback) => typeof body === 'string' ? body : body?.message || (body && typeof body === 'object' ? Object.values(body)[0] : fallback) || fallback
-const cartStorageKey = (userEmail) => userEmail ? `lumiCart:${userEmail}` : ''
 
 export default function AppLumi() {
   const [page, setPage] = useState(publicPageFromPath)
@@ -53,11 +52,9 @@ export default function AppLumi() {
   const [role, setRole] = useState('USER')
   const [login, setLogin] = useState({ email: '', password: '' })
   const [register, setRegister] = useState({ fullName: '', mobileNumber: '', email: '', password: '', confirmPassword: '', termsAccepted: false })
-  const [cart, setCart] = useState(() => {
-    const savedEmail = localStorage.getItem('lumiUserEmail')
-    return localStorage.getItem('jwtToken') && savedEmail ? JSON.parse(localStorage.getItem(cartStorageKey(savedEmail)) || '[]') : []
-  })
-  const [orders, setOrders] = useState(() => JSON.parse(localStorage.getItem('lumiOrders') || '[]'))
+  const [cart, setCart] = useState([])
+  const [cartId, setCartId] = useState(() => localStorage.getItem('lumiCartId') || '')
+  const [orders, setOrders] = useState([])
   const [apiProducts, setApiProducts] = useState([])
   const [apiCategories, setApiCategories] = useState([])
   const [category, setCategory] = useState('All / Tất cả')
@@ -91,16 +88,16 @@ export default function AppLumi() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   const clearSession = (message = '') => {
-    localStorage.removeItem('jwtToken'); localStorage.removeItem('lumiUserEmail'); localStorage.removeItem('lumiUserRole')
-    setCart([]); setToken(''); setEmail(''); setRole('USER'); setProduct(null)
+    localStorage.removeItem('jwtToken'); localStorage.removeItem('lumiUserEmail'); localStorage.removeItem('lumiUserRole'); localStorage.removeItem('lumiCartId')
+    setCart([]); setCartId(''); setOrders([]); setToken(''); setEmail(''); setRole('USER'); setProduct(null)
     setPage('login')
     if (window.location.pathname !== publicPagePaths.login) window.history.pushState({}, '', publicPagePaths.login)
     window.scrollTo({ top: 0, behavior: 'smooth' })
     if (message) setError(message)
   }
   const signOut = () => {
-    localStorage.removeItem('jwtToken'); localStorage.removeItem('lumiUserEmail'); localStorage.removeItem('lumiUserRole')
-    setCart([]); setToken(''); setEmail(''); setRole('USER'); setProduct(null)
+    localStorage.removeItem('jwtToken'); localStorage.removeItem('lumiUserEmail'); localStorage.removeItem('lumiUserRole'); localStorage.removeItem('lumiCartId')
+    setCart([]); setCartId(''); setOrders([]); setToken(''); setEmail(''); setRole('USER'); setProduct(null)
     navigate('home')
   }
   const go = (next) => {
@@ -118,13 +115,11 @@ export default function AppLumi() {
     }
     return response
   }
-  const saveCart = (next) => { if (!email) return; setCart(next); localStorage.setItem(cartStorageKey(email), JSON.stringify(next)) }
   const saveSession = (body, userEmail) => {
     const jwt = typeof body === 'string' ? body : body?.['jwt-token'] || body?.token || body?.jwtToken
     if (!jwt) throw new Error('API không trả JWT token.')
-    const savedCart = JSON.parse(localStorage.getItem(cartStorageKey(userEmail)) || '[]')
-    localStorage.removeItem('lumiCart')
-    localStorage.setItem('jwtToken', jwt); localStorage.setItem('lumiUserEmail', userEmail); setToken(jwt); setEmail(userEmail); setCart(savedCart)
+    localStorage.removeItem('lumiCart'); localStorage.removeItem('lumiOrders'); localStorage.removeItem('lumiCartId')
+    localStorage.setItem('jwtToken', jwt); localStorage.setItem('lumiUserEmail', userEmail); setToken(jwt); setEmail(userEmail); setCart([]); setCartId(''); setOrders([])
     return jwt
   }
   const detectRole = async (jwt = token) => {
@@ -143,6 +138,44 @@ export default function AppLumi() {
       return 'USER'
     }
   }
+  const normalizeCart = (body) => (body?.products || []).map((item) => {
+    const catalogItem = apiProducts.find((product) => String(product.productId) === String(item.productId))
+    return {
+      ...catalogItem,
+      ...item,
+      category: catalogItem?.category || item.category,
+      imageUrl: catalogItem?.imageUrl || productImage(item),
+      cartQuantity: Number(body.itemQuantities?.[item.productId] || 1),
+    }
+  })
+  const loadCart = async (jwt = token, userEmail = email, currentCartId = cartId) => {
+    if (!jwt || !userEmail || !currentCartId) return setCart([])
+    const response = await fetch(`${API}/api/public/users/${encodeURIComponent(userEmail)}/carts/${currentCartId}`, { headers: { Authorization: `Bearer ${jwt}` } })
+    const body = await parseBody(response)
+    if (response.status === 401) { clearSession('Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.'); throw new Error('SESSION_EXPIRED') }
+    if (!dataResponse(response)) throw new Error(errorText(body, 'Không thể tải giỏ hàng.'))
+    setCart(normalizeCart(body))
+    return body
+  }
+  const loadOrders = async (jwt = token, userEmail = email) => {
+    if (!jwt || !userEmail) return setOrders([])
+    const response = await fetch(`${API}/api/public/users/${encodeURIComponent(userEmail)}/orders`, { headers: { Authorization: `Bearer ${jwt}` } })
+    const body = await parseBody(response)
+    if (response.status === 401) { clearSession('Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.'); throw new Error('SESSION_EXPIRED') }
+    if (!dataResponse(response)) throw new Error(errorText(body, 'Không thể tải đơn hàng.'))
+    setOrders(Array.isArray(body) ? body : [])
+    return body
+  }
+  const hydrateCustomerSession = async (jwt = token, userEmail = email) => {
+    const response = await fetch(`${API}/api/public/me`, { headers: { Authorization: `Bearer ${jwt}` } })
+    const body = await parseBody(response)
+    if (response.status === 401) { clearSession('Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.'); throw new Error('SESSION_EXPIRED') }
+    if (!response.ok || !body?.cartId) throw new Error(errorText(body, 'Không thể khởi tạo phiên mua sắm.'))
+    const nextCartId = String(body.cartId)
+    localStorage.setItem('lumiCartId', nextCartId); setCartId(nextCartId)
+    await Promise.all([loadCart(jwt, userEmail, nextCartId), loadOrders(jwt, userEmail)])
+    return body
+  }
   useEffect(() => { detectRole() }, [])
   useEffect(() => {
     const handlePopState = () => setPage(publicPageFromPath())
@@ -157,7 +190,7 @@ export default function AppLumi() {
 
   const submitLogin = async (event) => {
     event.preventDefault(); setError(''); setBusy(true)
-    try { const response = await fetch(`${API}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(login) }); const body = await parseBody(response); if (!response.ok) throw new Error(errorText(body, 'Không thể đăng nhập.')); const jwt = saveSession(body, login.email); localStorage.setItem('lumiUserRole', 'USER'); setRole('USER'); const nextRole = await detectRole(jwt); go(nextRole === 'ADMIN' ? 'admin' : 'shop') } catch (reason) { setError(reason.message === 'Failed to fetch' ? 'Không kết nối được backend. Hãy chạy Spring Boot tại cổng 8080 rồi thử lại.' : reason.message) } finally { setBusy(false) }
+    try { const response = await fetch(`${API}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(login) }); const body = await parseBody(response); if (!response.ok) throw new Error(errorText(body, 'Không thể đăng nhập.')); const jwt = saveSession(body, login.email); localStorage.setItem('lumiUserRole', 'USER'); setRole('USER'); const nextRole = await detectRole(jwt); if (nextRole !== 'ADMIN') await hydrateCustomerSession(jwt, login.email); go(nextRole === 'ADMIN' ? 'admin' : 'shop') } catch (reason) { setError(reason.message === 'Failed to fetch' ? 'Không kết nối được backend. Hãy chạy Spring Boot tại cổng 8080 rồi thử lại.' : reason.message) } finally { setBusy(false) }
   }
   const submitRegister = async (event) => {
     event.preventDefault(); setError(''); setBusy(true)
@@ -169,7 +202,7 @@ export default function AppLumi() {
       if (register.password !== register.confirmPassword) throw new Error('Xác nhận mật khẩu chưa khớp.')
       if (!register.termsAccepted) throw new Error('Vui lòng đồng ý Điều khoản sử dụng và Chính sách bảo mật.')
       const user = { firstName: nameParts.at(-1), lastName: nameParts.slice(0, -1).join(' '), mobileNumber: register.mobileNumber, email: register.email, password: register.password }
-      const response = await fetch(`${API}/api/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(user) }); const body = await parseBody(response); if (!response.ok) throw new Error(errorText(body, 'Không thể tạo tài khoản.')); saveSession(body, register.email); localStorage.setItem('lumiUserRole', 'USER'); setRole('USER'); go('shop')
+      const response = await fetch(`${API}/api/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(user) }); const body = await parseBody(response); if (!response.ok) throw new Error(errorText(body, 'Không thể tạo tài khoản.')); const jwt = saveSession(body, register.email); localStorage.setItem('lumiUserRole', 'USER'); setRole('USER'); await hydrateCustomerSession(jwt, register.email); go('shop')
     } catch (reason) { setError(reason.message === 'Failed to fetch' ? 'Không thể kết nối máy chủ. Vui lòng thử lại sau.' : reason.message) } finally { setBusy(false) }
   }
   const loadApiProducts = async () => {
@@ -192,22 +225,57 @@ export default function AppLumi() {
       setCategory('All / Tất cả')
     } catch (reason) { if (reason.message !== 'SESSION_EXPIRED') setError(reason.message) } finally { setBusy(false) }
   }
-  useEffect(() => { if (token) loadApiProducts() }, [token])
-  const add = (item, quantity = 1) => {
+  useEffect(() => {
+    if (!token) return
+    loadApiProducts()
+    hydrateCustomerSession().catch((reason) => { if (reason.message !== 'SESSION_EXPIRED') setError(reason.message) })
+  }, [token])
+  const add = async (item, quantity = 1) => {
     if (isAdmin) return
     if (!token) return go('login')
+    if (!cartId) return setError('Giỏ hàng đang được khởi tạo. Vui lòng thử lại trong giây lát.')
     const old = cart.find((cartItem) => String(cartItem.productId) === String(item.productId))
     const finalQuantity = Math.min((old?.cartQuantity || 0) + quantity, item.quantity)
-    saveCart(old ? cart.map((cartItem) => String(cartItem.productId) === String(item.productId) ? { ...cartItem, cartQuantity: finalQuantity } : cartItem) : [...cart, { ...item, cartQuantity: Math.min(quantity, item.quantity) }])
+    if (finalQuantity < 1) return setError('Sản phẩm hiện đã hết hàng.')
+    setError(''); setBusy(true)
+    try {
+      const response = await authFetch(`/api/public/carts/${cartId}/products/${item.productId}/quantity/${old ? finalQuantity : Math.min(quantity, item.quantity)}`, { method: old ? 'PUT' : 'POST' })
+      const body = await parseBody(response)
+      if (!response.ok) throw new Error(errorText(body, 'Không thể cập nhật giỏ hàng.'))
+      setCart(normalizeCart(body))
+    } catch (reason) { if (reason.message !== 'SESSION_EXPIRED') setError(reason.message) } finally { setBusy(false) }
   }
-  const updateCart = (id, quantity) => { const item = cart.find((cartItem) => String(cartItem.productId) === String(id)); if (!item) return; if (quantity <= 0) return saveCart(cart.filter((cartItem) => String(cartItem.productId) !== String(id))); saveCart(cart.map((cartItem) => String(cartItem.productId) === String(id) ? { ...cartItem, cartQuantity: Math.min(quantity, item.quantity) } : cartItem)) }
+  const updateCart = async (id, quantity) => {
+    const item = cart.find((cartItem) => String(cartItem.productId) === String(id)); if (!item || !cartId) return
+    setError(''); setBusy(true)
+    try {
+      if (quantity <= 0) {
+        const response = await authFetch(`/api/public/carts/${cartId}/product/${id}`, { method: 'DELETE' })
+        const body = await parseBody(response)
+        if (!response.ok) throw new Error(errorText(body, 'Không thể xóa sản phẩm khỏi giỏ hàng.'))
+        await loadCart()
+      } else {
+        const response = await authFetch(`/api/public/carts/${cartId}/products/${id}/quantity/${Math.min(quantity, item.quantity)}`, { method: 'PUT' })
+        const body = await parseBody(response)
+        if (!response.ok) throw new Error(errorText(body, 'Không thể cập nhật giỏ hàng.'))
+        setCart(normalizeCart(body))
+      }
+    } catch (reason) { if (reason.message !== 'SESSION_EXPIRED') setError(reason.message) } finally { setBusy(false) }
+  }
   const openDetail = (item) => { if (isAdmin) return; setProduct(item); setAmount(1); go('detail') }
-  const checkout = (event) => {
+  const checkout = async (event) => {
     event.preventDefault(); setError('')
     if (address.recipient.trim().length < 2) return setError('Vui lòng nhập tên người nhận hợp lệ.')
     if (!/^0\d{9}$/.test(address.phone)) return setError('Số điện thoại cần 10 chữ số và bắt đầu bằng 0.')
     if (address.street.trim().length < 5 || address.city.trim().length < 2) return setError('Vui lòng nhập đầy đủ địa chỉ giao hàng.')
-    const shipping = subtotal >= 600000 ? 0 : 30000; const order = { orderId: `LS-${Date.now().toString().slice(-6)}`, orderDate: new Date().toLocaleDateString('vi-VN'), email, orderItems: cart, totalAmount: subtotal + shipping, orderStatus: 'Order confirmed', payment: { paymentMethod: address.payment }, delivery: address }; const next = [order, ...orders]; setOrders(next); localStorage.setItem('lumiOrders', JSON.stringify(next)); saveCart([]); go('orders')
+    if (!cartId) return setError('Giỏ hàng chưa sẵn sàng. Vui lòng tải lại trang.')
+    setBusy(true)
+    try {
+      const response = await authFetch(`/api/public/users/${encodeURIComponent(email)}/carts/${cartId}/payments/${address.payment}/order`, { method: 'POST' })
+      const body = await parseBody(response)
+      if (!response.ok) throw new Error(errorText(body, 'Không thể đặt đơn hàng.'))
+      setCart([]); await loadOrders(); go('orders')
+    } catch (reason) { if (reason.message !== 'SESSION_EXPIRED') setError(reason.message) } finally { setBusy(false) }
   }
   const openAdmin = async () => {
     if (!token) return go('login')
@@ -344,7 +412,7 @@ function ProductDetail({ item, amount, setAmount, add, go }) {
 function CartPage({ cart, subtotal, update, go }) { return <section className="lumi-wrap basket"><div className="page-heading"><p>YOUR BAG</p><h1>Make space for glow.</h1></div>{cart.length === 0 ? <Empty go={go} /> : <div className="cart-grid"><div>{cart.map((item) => <article className="cart-line" key={item.productId}><img src={item.imageUrl} alt={item.productName} /><div><p>{item.category || 'LUMI EDIT'}</p><h2>{item.productName}</h2><span>{money(item.specialPrice)}</span><button onClick={() => update(item.productId, 0)}>Remove</button></div><div className="stepper"><button onClick={() => update(item.productId, item.cartQuantity - 1)}>−</button><b>{item.cartQuantity}</b><button onClick={() => update(item.productId, item.cartQuantity + 1)}>+</button></div><strong>{money(item.specialPrice * item.cartQuantity)}</strong></article>)}</div><Summary subtotal={subtotal} action="Proceed to checkout" onClick={() => go('checkout')} /></div>}</section> }
 function Summary({ subtotal, action, onClick, submit = false }) { const shipping = subtotal >= 600000 ? 0 : 30000; return <aside className="summary"><p>ORDER SUMMARY</p><h2>Your ritual</h2><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>Delivery</span><b>{shipping ? money(shipping) : 'Complimentary'}</b></div><div className="total"><span>Total</span><b>{money(subtotal + shipping)}</b></div><button type={submit ? 'submit' : 'button'} className="dark-button full" onClick={onClick}>{action} →</button><small>Free delivery on orders over 600.000 ₫</small></aside> }
 function Checkout({ cart, subtotal, address, setAddress, checkout, go }) { const field = (key, label, type = 'text') => <label>{label}<input type={type} required value={address[key]} pattern={key === 'phone' ? '0[0-9]{9}' : undefined} inputMode={key === 'phone' ? 'numeric' : undefined} onChange={(event) => setAddress({ ...address, [key]: event.target.value })} /></label>; return <section className="lumi-wrap checkout"><div className="page-heading"><p>CHECKOUT</p><h1>A few details away.</h1></div>{cart.length === 0 ? <Empty go={go} /> : <form className="checkout-grid" onSubmit={checkout}><article className="checkout-card"><h2>Delivery details</h2><div className="form-grid">{field('recipient', 'Recipient name')}{field('phone', 'Phone number', 'tel')}</div>{field('street', 'Street address')}{field('city', 'City / Province')}<label>Order note <small>(optional)</small><textarea value={address.note} onChange={(event) => setAddress({ ...address, note: event.target.value })} /></label><h2>Payment</h2><div className="payments">{[['CASH', 'Cash on delivery'], ['CARD', 'Card on delivery']].map(([value, label]) => <label className={address.payment === value ? 'picked' : ''} key={value}><input type="radio" name="payment" checked={address.payment === value} onChange={() => setAddress({ ...address, payment: value })} />{label}</label>)}</div></article><Summary subtotal={subtotal} action="Place order" submit /></form>}</section> }
-function Orders({ orders, email, go }) { return <section className="lumi-wrap orders"><div className="page-heading"><p>MY ORDERS</p><h1>Your LUMI rituals.</h1><span>{email}</span></div>{orders.length === 0 ? <Empty go={go} /> : <div className="order-list">{orders.map((order) => <article key={order.orderId}><div><small>{order.orderStatus}</small><h2>Order {order.orderId}</h2><span>{order.orderDate} · {order.orderItems.reduce((sum, item) => sum + item.cartQuantity, 0)} item(s)</span></div><strong>{money(order.totalAmount)}</strong><footer>{order.orderItems.map((item) => <span key={item.productId}>{item.productName} × {item.cartQuantity}</span>)}</footer></article>)}</div>}</section> }
+function Orders({ orders, email, go }) { return <section className="lumi-wrap orders"><div className="page-heading"><p>MY ORDERS</p><h1>Your LUMI rituals.</h1><span>{email}</span></div>{orders.length === 0 ? <Empty go={go} /> : <div className="order-list">{orders.map((order) => <article key={order.orderId}><div><small>{order.orderStatus}</small><h2>Order {order.orderId}</h2><span>{order.orderDate} · {order.orderItems.reduce((sum, item) => sum + Number(item.quantity ?? item.cartQuantity ?? 0), 0)} item(s)</span></div><strong>{money(order.totalAmount)}</strong><footer>{order.orderItems.map((item) => <span key={item.productId || item.product?.productId}>{item.productName || item.product?.productName} × {item.quantity ?? item.cartQuantity}</span>)}</footer></article>)}</div>}</section> }
 function Empty({ go }) { return <div className="empty"><h2>Your bag is feeling light.</h2><p>Find a gentle new ritual for your skin.</p><button className="dark-button" onClick={() => go('shop')}>Explore products</button></div> }
 function Auth({ title, subtitle, variant = '', imageSrc = 'https://images.unsplash.com/photo-1611080541599-8c6dbde6ed28?auto=format&fit=crop&w=1100&q=85', imageAlt = 'Skincare ritual', children }) { return <section className={`auth${variant ? ` auth--${variant}` : ''}`}><img src={imageSrc} alt={imageAlt} /><article><p>LUMI SKIN MEMBERS</p><h1>{title}</h1><span>{subtitle}</span>{children}</article></section> }
 function Admin({ users, products, categories, orders, form, setForm, submit, updateProduct, deleteProduct, setPrimaryProductImage, deleteProductImage, refresh, busy }) {
