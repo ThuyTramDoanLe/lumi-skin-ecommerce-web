@@ -19,14 +19,48 @@
 
 ### 2.1 Đăng ký và đăng nhập
 
-- Frontend yêu cầu họ tên có ít nhất hai phần; khi gửi backend, từ cuối là `firstName`, phần còn lại là `lastName`.
-- `mobileNumber` bắt buộc khớp `^0\d{9}$` (10 chữ số, bắt đầu bằng `0`).
-- Email frontend dùng input type `email`; backend dùng `@Email` và bắt buộc.
-- Password bắt buộc dài 8–72 ký tự, có tối thiểu một chữ và một số. Frontend kiểm tra tối thiểu 8 ký tự/chữ/số; backend kiểm tra cùng quy tắc.
-- Xác nhận password và checkbox Điều khoản/Chính sách bắt buộc ở frontend; hai trường này không được gửi lên backend.
-- Email trùng trả lỗi từ service: `User already exists with emailId: ...`.
-- Đăng ký thành công trả JWT và tạo cart cho user. Đăng nhập thành công trả JWT.
-- Frontend đổi chuỗi `Bad credentials` thành `Email hoặc mật khẩu không đúng.`
+#### Đăng ký tài khoản (`POST /api/register`)
+
+- Form có sáu input/điều khiển: `fullName`, `mobileNumber`, `email`, `password`, `confirmPassword`, `termsAccepted`. Tất cả đều bắt buộc tại frontend.
+- `fullName` được trim và tách theo khoảng trắng. Phải có ít nhất **hai phần**; phần cuối gửi thành `firstName`, các phần trước gửi thành `lastName`. Ví dụ `Nguyễn Thị An` gửi `firstName: "An"`, `lastName: "Nguyễn Thị"`.
+- Backend yêu cầu `firstName` và `lastName` không rỗng, tối đa 50 ký tự mỗi trường, bắt đầu bằng chữ Unicode và chỉ chứa chữ, khoảng trắng, dấu chấm, nháy đơn hoặc gạch nối (`^[\p{L}][\p{L} .'-]*$`).
+- `mobileNumber` phải khớp chính xác `^0\d{9}$`: 10 chữ số và bắt đầu bằng `0`. Frontend có cả HTML `pattern` và kiểm tra JavaScript trước khi gọi API; backend kiểm tra lại cùng biểu thức.
+- Email dùng `type="email"` tại frontend; backend yêu cầu không rỗng và `@Email`. Không có rule source-code xác nhận giới hạn độ dài email riêng.
+- Password: frontend yêu cầu ít nhất 8 ký tự, có tối thiểu một chữ và một số. Backend yêu cầu 8–72 ký tự và cùng điều kiện chữ/số. Backend mã hóa password bằng BCrypt trước khi lưu.
+- `confirmPassword` chỉ so sánh với `password` tại frontend, **không gửi trong JSON** và backend không biết trường này.
+- `termsAccepted` là checkbox chỉ được kiểm tra tại frontend, **không gửi lên backend**. Hai liên kết mở trang Điều khoản và Chính sách bảo mật trong SPA.
+- Request JSON thực tế chỉ có 5 trường: `firstName`, `lastName`, `mobileNumber`, `email`, `password`.
+- Backend gán role `USER` mặc định và tạo một cart rỗng khi đăng ký thành công. Frontend không gửi address khi đăng ký; địa chỉ giao hàng được nhập tại Checkout.
+- Email trùng được service chuyển thành `400` với message `User already exists with emailId: <email>`.
+- Thành công trả `201` và JWT. Frontend lưu JWT/email, đặt role mặc định `USER`, sau đó kiểm tra role, gọi `/api/public/me`, tải cart + orders, rồi chuyển tới Shop. Nếu một bước hậu xử lý này lỗi, giao diện vẫn hiển thị lỗi và chưa điều hướng tới Shop.
+
+**Contract API đăng ký**
+
+```json
+POST /api/register
+Content-Type: application/json
+
+{
+  "firstName": "An",
+  "lastName": "Nguyễn Thị",
+  "mobileNumber": "0912345678",
+  "email": "an@example.com",
+  "password": "Abcd1234"
+}
+```
+
+| Tình huống | HTTP | Response xác nhận từ source |
+| --- | --- | --- |
+| Tạo thành công | `201 Created` | `{ "jwt-token": "<JWT>" }` |
+| Sai `@Valid` field backend | `400 Bad Request` | JSON map, ví dụ `{ "mobileNumber": "Mobile number must have 10 digits and begin with 0" }` |
+| Email trùng | `400 Bad Request` | `{ "message": "User already exists with emailId: ...", "status": false }` |
+| Lỗi kết nối theo frontend | Không có HTTP response | UI hiển thị `Không thể kết nối máy chủ. Vui lòng thử lại sau.` |
+
+**Lưu ý cho API test:** Có thể gửi trực tiếp JSON không có `confirmPassword`/`termsAccepted`; endpoint vẫn xử lý vì hai điều kiện này chỉ tồn tại ở frontend. Ngược lại, API test phải luôn gửi `firstName` và `lastName` tách riêng, không gửi `fullName`.
+
+#### Đăng nhập và session
+
+- Đăng nhập dùng `POST /api/login` với `email,password`; success trả JWT. Frontend đổi chuỗi `Bad credentials` thành `Email hoặc mật khẩu không đúng.`
 - JWT được gửi qua `Authorization: Bearer <token>`. Khi API trả 401, frontend xóa token/email/role/cartId local và chuyển Login.
 - Khi chuyển tài khoản, đăng ký mới hoặc đăng xuất, form Checkout được reset để không dùng địa chỉ của phiên trước.
 
@@ -76,13 +110,13 @@
 
 | Method | Endpoint | Auth / quyền | Request chính | Response chính |
 | --- | --- | --- | --- | --- |
-| POST | `/api/register` | Public | `firstName,lastName,mobileNumber,email,password` | `201`, `{ "jwt-token": "..." }` |
+| POST | `/api/register` | Public | `firstName,lastName,mobileNumber,email,password`; `confirmPassword` và terms không thuộc API | `201`, `{ "jwt-token": "..." }`; `400` validation map/APIResponse |
 | POST | `/api/login` | Public | `email,password` | `200`, `{ "jwt-token": "..." }` |
 | GET | `/api/public/me` | JWT | — | `200` SessionUserDTO: userId, name, email, mobileNumber, cartId |
-| GET | `/api/public/categories` | JWT | pagination/sort query | `302`, CategoryResponse (`content`, paging metadata) |
-| GET | `/api/public/products` | JWT | pagination/sort query | `302`, ProductResponse |
-| GET | `/api/public/categories/{categoryId}/products` | JWT | pagination/sort query | `302`, ProductResponse |
-| GET | `/api/public/products/keyword/{keyword}` | JWT | pagination/sort query | `302`, ProductResponse |
+| GET | `/api/public/categories` | Public (GET only) | pagination/sort query | `302`, CategoryResponse (`content`, paging metadata) |
+| GET | `/api/public/products` | Public (GET only) | pagination/sort query | `302`, ProductResponse |
+| GET | `/api/public/categories/{categoryId}/products` | Public (GET only) | pagination/sort query | `302`, ProductResponse |
+| GET | `/api/public/products/keyword/{keyword}` | Public (GET only) | pagination/sort query | `302`, ProductResponse |
 | GET | `/api/public/images/{fileName}` | Public | — | `200` image bytes; `400` unsafe filename; `404` missing file |
 | POST | `/api/public/carts/{cartId}/products/{productId}/quantity/{quantity}` | USER JWT; cart ownership checked | path values | `201`, CartDTO |
 | GET | `/api/public/users/{emailId}/carts/{cartId}` | JWT; email must equal token subject | — | `200` CartDTO; `403` wrong email |
@@ -119,7 +153,7 @@
 Register/Login
   → nhận JWT, lưu jwtToken + email trên browser
   → GET /api/public/me lấy cartId
-  → GET cart + orders, tải categories/products
+  → GET cart + orders; catalog đã có thể tải công khai cho Guest/User
   → Shop: lọc/tìm client-side → Product detail
   → POST/PUT/DELETE cart (USER)
   → Checkout: validate delivery data + payment
@@ -136,7 +170,7 @@ Admin đăng nhập được nhận diện bằng cách frontend gọi `GET /api
 | Home/Shop UI | Có | Có | Có |
 | Đăng ký/đăng nhập | Có | Có thể đăng xuất | Có thể đăng xuất |
 | Đọc ảnh product | Có | Có | Có |
-| Tải catalog qua API | Không theo backend security config | Có | Có |
+| Tải catalog qua API (GET) | Có | Có | Có |
 | Cart: thêm/sửa/xóa | Không | Có, chỉ cart của mình | Không |
 | Đặt đơn/xem đơn cá nhân | Không | Có, chỉ email trong JWT | Không theo UI; backend GET public fall-through có thể cho phép read request nếu route USER_URLS |
 | Quản trị user/category/product/order/address | Không | Không | Có |
