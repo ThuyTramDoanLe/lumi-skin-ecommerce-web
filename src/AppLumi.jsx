@@ -211,15 +211,14 @@ export default function AppLumi() {
     } catch (reason) { setError(reason.message === 'Failed to fetch' ? 'Không thể kết nối máy chủ. Vui lòng thử lại sau.' : reason.message) } finally { setBusy(false) }
   }
   const loadApiProducts = async () => {
-    if (!token) return go('login')
     setError(''); setBusy(true)
     try {
-      const categoryResponse = await authFetch('/api/public/categories?pageSize=100')
+      const categoryResponse = await fetch(`${API}/api/public/categories?pageSize=100`)
       const categoryBody = await parseBody(categoryResponse)
       if (!dataResponse(categoryResponse)) throw new Error(errorText(categoryBody, 'Không tải được danh mục.'))
       const originalCategories = categoryBody?.content || []
       const results = await Promise.all(originalCategories.map(async (item) => {
-        const response = await authFetch(`/api/public/categories/${item.categoryId}/products?pageSize=100`)
+        const response = await fetch(`${API}/api/public/categories/${item.categoryId}/products?pageSize=100`)
         const body = await parseBody(response)
         if (!dataResponse(response)) return []
         return (body?.content || []).map((product) => ({ ...product, imageUrl: productImage(product, item.categoryName), category: item.categoryName, badge: 'Sản phẩm từ hệ thống' }))
@@ -231,9 +230,8 @@ export default function AppLumi() {
     } catch (reason) { if (reason.message !== 'SESSION_EXPIRED') setError(reason.message) } finally { setBusy(false) }
   }
   useEffect(() => {
-    if (!token) return
     loadApiProducts()
-    hydrateCustomerSession().catch((reason) => { if (reason.message !== 'SESSION_EXPIRED') setError(reason.message) })
+    if (token) hydrateCustomerSession().catch((reason) => { if (reason.message !== 'SESSION_EXPIRED') setError(reason.message) })
   }, [token])
   const add = async (item, quantity = 1) => {
     if (isAdmin) return
