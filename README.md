@@ -124,11 +124,34 @@ site origin in its CORS configuration.
 Without a public backend, visitors can view the static user interface but
 cannot use API-backed features or load product data stored in the database.
 
-## Screenshots and test artifacts
+## Screenshots
 
-Testing artifacts such as test cases, bug reports, Postman collections, Newman
-reports, and SQL evidence should be shared only after removing tokens,
-passwords, personal data, and internal configuration values.
+### Storefront
+
+| Home | Product catalog |
+| --- | --- |
+| ![LUMI SKIN home page](public/screenshots/home.png) | ![LUMI SKIN product catalog](public/screenshots/catalog.png) |
+
+| Product detail | Checkout |
+| --- | --- |
+| ![LUMI SKIN product detail](public/screenshots/product-detail.png) | ![LUMI SKIN checkout form](public/screenshots/checkout.png) |
+
+### Authentication and administration
+
+| Registration | Admin dashboard |
+| --- | --- |
+| ![LUMI SKIN registration page](public/screenshots/register.png) | ![LUMI SKIN admin dashboard](public/screenshots/admin-dashboard.png) |
+
+| Product administration |
+| --- |
+| ![LUMI SKIN product administration](public/screenshots/admin-catalog.png) |
+
+## Test artifacts
+
+The project was tested across Web UI, REST APIs, and MySQL. Testing artifacts
+such as test cases, bug reports, Postman collections, Newman reports, and SQL
+evidence should be shared only after removing tokens, passwords, personal data,
+and internal configuration values.
 
 ## License
 
