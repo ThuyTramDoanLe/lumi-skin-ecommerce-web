@@ -146,6 +146,12 @@ cannot use API-backed features or load product data stored in the database.
 | --- |
 | ![LUMI SKIN product administration](public/screenshots/admin-catalog.png) |
 
+### Orders
+
+| Customer order history | Admin order management |
+| --- | --- |
+| ![LUMI SKIN customer order history with personal data redacted](public/screenshots/order-history-redacted.png) | ![LUMI SKIN admin order management with personal data redacted](public/screenshots/admin-orders-redacted.png) |
+
 ## Test artifacts
 
 The project was tested across Web UI, REST APIs, and MySQL. Testing artifacts
