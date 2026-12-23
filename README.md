@@ -162,8 +162,11 @@ and internal configuration values.
 ## QA documentation
 
 - [Test cases and bug reports (Google Sheets)](https://docs.google.com/spreadsheets/d/1RI1MJGlQ_a817tK_TkkSY_-ESoaFPbfrIED397eJXa0/view?usp=sharing)
-- Postman collection and a sanitized example environment will be published in
-  this repository before they are shared publicly.
+- [Sanitized Postman collection](postman/Lumi_Skin_API_Test_Suite.sanitized.postman_collection.json)
+- [Example Postman environment](postman/Lumi_Skin_Environment.example.postman_environment.json)
+
+Import both files into Postman, then fill the blank credential and token
+variables locally before running authenticated requests.
 
 > When sharing test documentation, use view-only access and remove tokens,
 > passwords, personal data, and internal configuration values.
