@@ -152,12 +152,12 @@ cannot use API-backed features or load product data stored in the database.
 | --- | --- |
 | ![LUMI SKIN customer order history with personal data redacted](public/screenshots/order-history-redacted.png) | ![LUMI SKIN admin order management with personal data redacted](public/screenshots/admin-orders-redacted.png) |
 
-## Test artifacts
+## QA validation
 
-The project was tested across Web UI, REST APIs, and MySQL. Testing artifacts
-such as test cases, bug reports, Postman collections, Newman reports, and SQL
-evidence should be shared only after removing tokens, passwords, personal data,
-and internal configuration values.
+Testing covered the Web UI, REST APIs, and MySQL database. The published
+artifacts include test cases, bug reports, a sanitized Postman collection, and
+an example environment. Tokens, passwords, personal data, and internal
+configuration values are excluded from the public materials.
 
 ## QA documentation
 
@@ -165,11 +165,12 @@ and internal configuration values.
 - [Sanitized Postman collection](postman/Lumi_Skin_API_Test_Suite.sanitized.postman_collection.json)
 - [Example Postman environment](postman/Lumi_Skin_Environment.example.postman_environment.json)
 
-Import both files into Postman, then fill the blank credential and token
-variables locally before running authenticated requests.
+Authenticated requests in the collection require locally configured test
+credentials and tokens. The published example environment intentionally keeps
+these variables blank.
 
-> When sharing test documentation, use view-only access and remove tokens,
-> passwords, personal data, and internal configuration values.
+> The linked QA spreadsheet is shared in view-only mode. Public artifacts are
+> reviewed to exclude secrets, personal data, and internal configuration.
 
 ## License
 
