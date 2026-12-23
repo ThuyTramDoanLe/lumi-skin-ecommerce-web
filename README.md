@@ -159,6 +159,15 @@ such as test cases, bug reports, Postman collections, Newman reports, and SQL
 evidence should be shared only after removing tokens, passwords, personal data,
 and internal configuration values.
 
+## QA documentation
+
+- [Test cases and bug reports (Google Sheets)](https://docs.google.com/spreadsheets/d/1RI1MJGlQ_a817tK_TkkSY_-ESoaFPbfrIED397eJXa0/view?usp=sharing)
+- Postman collection and a sanitized example environment will be published in
+  this repository before they are shared publicly.
+
+> When sharing test documentation, use view-only access and remove tokens,
+> passwords, personal data, and internal configuration values.
+
 ## License
 
 This project is provided for educational and portfolio use.
