@@ -1,38 +1,135 @@
-# LUMI SKIN frontend
+# LUMI SKIN — E-commerce Web Application
 
-React + Vite storefront for the LUMI SKIN learning portfolio.
+LUMI SKIN is an academic e-commerce portfolio project. It provides a React
+storefront that integrates with an existing Spring Boot REST API and MySQL
+database. The project was developed and tested to practice end-to-end user
+flows, UI/API testing, SQL data verification, and defect reporting.
+
+> The products, prices, imagery, and policies shown in this project are for
+> learning and portfolio purposes only. LUMI SKIN is not a real store or an
+> official retailer of the referenced brands.
+
+## Highlights
+
+- Browse products by category, search products, and view product details.
+- Register and sign in with JWT-based authentication.
+- Add products to a shopping bag, update quantities, and remove items.
+- Create orders with delivery information and a payment method.
+- View order history and order details as a customer.
+- Use an Admin area to manage products, product images, users, and order
+  statuses.
+- Validate the application through UI, REST API, and MySQL database testing.
+
+## Tech stack
+
+| Area | Technologies |
+| --- | --- |
+| Frontend | React 19, Vite, JavaScript, CSS |
+| Backend integration | REST API, JWT authentication, Spring Boot API |
+| Database | MySQL |
+| API testing | Postman, Newman, data-driven collection runs |
+| Data verification | SQL queries |
+| Deployment | Netlify (frontend) |
+
+## Quality assurance scope
+
+The test scope covers User and Admin roles across Web UI, REST APIs, and the
+MySQL database. Representative checks include:
+
+- Functional flows: registration, login, catalog, cart, checkout, orders, and
+  administration.
+- Input validation and boundary-value testing.
+- Authorization checks, including User/Admin permissions and invalid JWT
+  handling.
+- Error-handling scenarios.
+- Data reconciliation for users, products, carts, orders, inventory, and
+  pricing through SQL.
+- Defect reporting with reproduction steps, expected/actual results, severity,
+  and evidence.
+
+## Project structure
+
+```text
+src/
+  AppLumi.jsx        # Main LUMI SKIN application
+  lumi.css            # LUMI component styles
+  lumi-overrides.css  # Theme refinements
+  main.jsx            # React entry point
+public/
+  _redirects          # Netlify SPA redirect rule
+docs/
+  Functional-Specification.md
+```
 
 ## Run locally
 
+### Prerequisites
+
+- Node.js 18+ and npm
+- A local Spring Boot backend running on `http://localhost:8080`
+- MySQL configured for that backend
+
+### Steps
+
 ```bash
+git clone https://github.com/ThuyTramDoanLe/lumi-skin-ecommerce-web.git
+cd lumi-skin-ecommerce-web
 npm install
 npm run dev
 ```
 
-The Vite development server proxies `/api` to the local Spring Boot backend at
-`http://localhost:8080`.
+Open the local URL shown by Vite, usually `http://localhost:5173`.
 
-## Deploy the frontend to Netlify
+For local development, Vite forwards `/api` requests to the Spring Boot server
+at `http://localhost:8080`.
 
-1. Push this frontend folder to a GitHub repository.
-2. In Netlify, select **Add new project** → **Import an existing project** and
-   choose that repository.
-3. Netlify reads `netlify.toml`: build command is `npm run build` and publish
-   directory is `dist`.
-4. In **Project configuration** → **Environment variables**, add:
+## Environment variables
 
-   ```text
-   VITE_API_BASE_URL=https://your-public-spring-boot-api.example.com
-   ```
+Copy the example file when configuring a non-local backend:
 
-   Do not add a trailing slash. Do not put database passwords or JWT secrets in
-   Netlify environment variables; values prefixed with `VITE_` are visible to
-   the browser.
-5. Deploy. Every frontend update pushed to the linked branch will build again.
+```bash
+cp .env.example .env.local
+```
 
-## Important: backend is separate
+```text
+VITE_API_BASE_URL=https://your-public-spring-boot-api.example.com
+```
 
-Netlify hosts this React frontend only. Login, catalog, product image upload,
-and admin features need the Spring Boot backend and MySQL to be deployed to a
-public HTTPS host separately. That backend must allow the Netlify site origin
-in its CORS configuration.
+Do not add a trailing slash. Never commit database passwords, JWT secrets,
+tokens, or real user credentials. Any environment variable prefixed with
+`VITE_` is included in the browser build and is therefore public.
+
+## Build and deploy the frontend
+
+```bash
+npm run build
+```
+
+The frontend can be deployed to Netlify. The included `netlify.toml` uses:
+
+- Build command: `npm run build`
+- Publish directory: `dist`
+- SPA redirect rule for direct navigation to internal pages
+
+In Netlify, set `VITE_API_BASE_URL` to the HTTPS URL of the deployed backend,
+then redeploy.
+
+## Important deployment note
+
+Netlify hosts only this React frontend. Login, catalog data, product images,
+checkout, and admin functions require the Spring Boot backend and MySQL
+database to be publicly deployed as well. The backend must allow the Netlify
+site origin in its CORS configuration.
+
+Without a public backend, visitors can view the static user interface but
+cannot use API-backed features or load product data stored in the database.
+
+## Screenshots and test artifacts
+
+Testing artifacts such as test cases, bug reports, Postman collections, Newman
+reports, and SQL evidence should be shared only after removing tokens,
+passwords, personal data, and internal configuration values.
+
+## License
+
+This project is provided for educational and portfolio use.
