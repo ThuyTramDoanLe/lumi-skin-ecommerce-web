@@ -20,6 +20,17 @@ flows, UI/API testing, SQL data verification, and defect reporting.
   statuses.
 - Validate the application through UI, REST API, and MySQL database testing.
 
+## QA at a glance
+
+- **290 test cases** designed across Web UI, REST APIs, and MySQL.
+- **23 defects** documented with reproduction steps, expected and actual
+  results, severity, and evidence.
+- Coverage includes functional flows, boundary values, authorization, invalid
+  JWT handling, error handling, data-driven API checks, and SQL reconciliation.
+
+The published QA materials are sanitized for portfolio use and exclude secrets,
+personal data, and internal configuration values.
+
 ## Tech stack
 
 | Area | Technologies |
@@ -59,6 +70,10 @@ public/
   _redirects          # Netlify SPA redirect rule
 docs/
   Functional-Specification.md
+postman/
+  data/               # Sanitized data-driven test data
+sql/
+  reconciliation-queries.sql  # Read-only QA reconciliation examples
 ```
 
 ## Run locally
@@ -164,10 +179,25 @@ configuration values are excluded from the public materials.
 - [Test cases and bug reports (Google Sheets)](https://docs.google.com/spreadsheets/d/1RI1MJGlQ_a817tK_TkkSY_-ESoaFPbfrIED397eJXa0/view?usp=sharing)
 - [Sanitized Postman collection](postman/Lumi_Skin_API_Test_Suite.sanitized.postman_collection.json)
 - [Example Postman environment](postman/Lumi_Skin_Environment.example.postman_environment.json)
+- [Data-driven checkout sample](postman/data/checkout-address-validation.csv)
+- [Read-only SQL reconciliation queries](sql/reconciliation-queries.sql)
 
 Authenticated requests in the collection require locally configured test
 credentials and tokens. The published example environment intentionally keeps
 these variables blank.
+
+### Newman example
+
+The following command runs the checkout-address folder with sanitized
+data-driven input. It requires a locally completed environment file and a QA
+cart with at least one product.
+
+```bash
+newman run postman/Lumi_Skin_API_Test_Suite.sanitized.postman_collection.json \
+  -e postman/Lumi_Skin_Environment.example.postman_environment.json \
+  --folder "API-CO-010 – Validate address" \
+  -d postman/data/checkout-address-validation.csv
+```
 
 > The linked QA spreadsheet is shared in view-only mode. Public artifacts are
 > reviewed to exclude secrets, personal data, and internal configuration.

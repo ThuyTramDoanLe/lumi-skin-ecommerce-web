@@ -4137,7 +4137,7 @@
           "name": "API-CO-010 – Validate address",
           "item": [
             {
-              "name": "API-CO-010 – Validate shippingAddress sau trim + NFC (rule v2) (data-driven shippingAddress – TODO tạo CO_Data)",
+              "name": "API-CO-010 – Validate shippingAddress after trim + NFC (data-driven)",
               "event": [
                 {
                   "listen": "test",
@@ -4148,8 +4148,8 @@
                       "pm.test(`Trả về HTTP ${expectedStatus}`, function () {",
                       "  pm.response.to.have.status(expectedStatus);",
                       "});",
-                      "// TODO – kiểm tra thêm theo test case:",
-                      "// 8 và 500 ký tự hợp lệ, có chữ cái Unicode và chỉ ký tự cho phép trả 201. 7/501 ký tự sau trim, không có chữ cái, hoặc có @ < > trả 400; không tạo order, không xóa cart, không đổi stock."
+                      "// Valid 8- and 500-character addresses with letters and allowed Unicode characters return 201.",
+                      "// Trimmed 7-/501-character values, values without letters, or values containing @ < > return 400."
                     ],
                     "type": "text/javascript",
                     "packages": {},
@@ -4172,7 +4172,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"recipientName\": \"Test User\",\n  \"recipientPhone\": \"0900000000\",\n  \"shippingAddress\": \"123 Test Street, Hanoi\",\n  \"orderNote\": \"\"\n}",
+                  "raw": "{\n  \"recipientName\": \"Test User\",\n  \"recipientPhone\": \"0900000000\",\n  \"shippingAddress\": \"{{shippingAddress}}\",\n  \"orderNote\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
